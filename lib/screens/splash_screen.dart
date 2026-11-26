@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile/screens/login_screen.dart';
@@ -122,10 +123,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (token != null && token.isNotEmpty) {
       // Valida o token no backend com uma chamada leve (ambientes).
-      // Se expirou (ex.: a secret do JWT mudou), cai no login.
+      // Timeout de 60s: o Render Free hiberna e leva ~50s para acordar.
       try {
         await ApiClient.listarAmbientes().timeout(
-          const Duration(seconds: 4),
+          const Duration(seconds: 60),
         );
 
         // Sessão válida! Restaura os dados do usuário salvos no aparelho
@@ -147,8 +148,11 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         );
         return; // decisão tomada: dashboard
+      } on TimeoutException {
+        // Backend demorou demais (ainda acordando): NÃO apaga o token,
+        // só manda pro login. Na próxima abertura a sessão ainda existe.
       } catch (_) {
-        // Token inválido/expirado ou backend offline → limpa e vai pro login
+        // Token inválido/expirado ou erro do backend → limpa e vai pro login
         await ApiClient.logout();
       }
     }

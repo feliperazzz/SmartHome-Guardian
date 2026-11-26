@@ -16,6 +16,9 @@ class ApiClient {
   //
   // Override manual (sem túnel — ex.: hotspot do notebook ou backend hospedado):
   //   flutter run --dart-define=API_URL=http://SEU_IP:3000
+  //
+  // Backend hospedado (Render) — gerar o APK assim:
+  //   flutter build apk --release --dart-define=API_URL=https://tcc-smarthome-guardian-backend-2.onrender.com
   static const String _overrideUrl = String.fromEnvironment('API_URL');
 
   static String get baseUrl {
@@ -59,11 +62,12 @@ class ApiClient {
   }
 
   // ---------- HEALTH: backend está no ar? ----------
+  // Timeout de 60s: o Render Free hiberna e pode levar ~50s para acordar.
   static Future<bool> backendNoAr() async {
     try {
       final resp = await http
           .get(Uri.parse('$baseUrl/health'))
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 60));
       return resp.statusCode == 200;
     } catch (_) {
       return false;
